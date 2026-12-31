@@ -97,5 +97,5 @@ app.post('/api/fetch-url', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`FRED Clone running at http://localhost:${PORT}`);
+  console.log(`Cairn running at http://localhost:${PORT}`);
 });
