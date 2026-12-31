@@ -13,8 +13,13 @@
     <button class="nav-tab active" data-pane="data">Data</button>
     <button class="nav-tab" data-pane="plot">Plot</button>
     <button class="nav-tab" data-pane="analyze">Analyze</button>
-    <button type="button" class="nav-tab" id="saveSessionBtn" style="flex:0 0 auto;">Save JSON</button>
-    <button type="button" class="nav-tab" id="loadSessionBtn" style="flex:0 0 auto;">Load JSON</button>
+    <button type="button" class="nav-tab" id="saveSessionBtn" style="flex:0 0 auto;"> 💾 </button>
+    <button type="button" class="nav-tab" id="loadSessionBtn" style="flex:0 0 auto;"> 📥 </button>
+    <button type="button" class="theme-toggle" id="themeToggle" role="switch" aria-checked="false" aria-label="Dark mode" title="Toggle dark mode">
+      <span class="theme-toggle-icon" aria-hidden="true">☀️</span>
+      <span class="theme-toggle-icon" aria-hidden="true">🌙</span>
+      <span class="theme-toggle-thumb" aria-hidden="true"></span>
+    </button>
     <input type="file" id="sessionFileInput" accept="application/json,.json" hidden />
   </nav>
 

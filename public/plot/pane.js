@@ -182,6 +182,8 @@ export function renderDrawer(onChange) {
 export function renderPlot(onChange) {
   const errEl = document.getElementById('plotErr');
   errEl.textContent = '';
+  const textColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
+  const gridColor = getComputedStyle(document.body).getPropertyValue('--border').trim();
   const computed = computeAllLines();
   const allLabels = Array.from(new Set(computed.flatMap(c => c.pts.map(p => p.x)))).sort();
   const labels = filterLabelsByRange(allLabels, state.range);
@@ -209,10 +211,19 @@ export function renderPlot(onChange) {
       animation: false,
       responsive: true,
       maintainAspectRatio: false,
+      color: textColor,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { title: { display: Boolean(state.axisTitles.x), text: state.axisTitles.x } },
-        y: { title: { display: Boolean(state.axisTitles.y), text: state.axisTitles.y } }
+        x: {
+          grid: { color: gridColor },
+          ticks: { color: textColor },
+          title: { display: Boolean(state.axisTitles.x), text: state.axisTitles.x, color: textColor }
+        },
+        y: {
+          grid: { color: gridColor },
+          ticks: { color: textColor },
+          title: { display: Boolean(state.axisTitles.y), text: state.axisTitles.y, color: textColor }
+        }
       }
     }
   });

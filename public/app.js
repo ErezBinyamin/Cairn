@@ -17,6 +17,24 @@ function syncPlotViewportLock(activePane) {
   document.body.classList.toggle('plot-locked', activePane === 'plot');
 }
 
+function initThemeToggle() {
+  const toggle = document.getElementById('themeToggle');
+  if (!toggle) return;
+
+  const setDarkMode = enabled => {
+    document.body.classList.toggle('dark-mode', enabled);
+    toggle.setAttribute('aria-checked', String(enabled));
+  };
+
+  setDarkMode(localStorage.getItem('cairn-theme') === 'dark');
+  toggle.onclick = () => {
+    const enabled = !document.body.classList.contains('dark-mode');
+    setDarkMode(enabled);
+    localStorage.setItem('cairn-theme', enabled ? 'dark' : 'light');
+    renderPlot(populateAnalysisSelectors);
+  };
+}
+
 function applyAnalyzeSelection({ regY, regX }) {
   populateAnalysisSelectors();
   const ySel = document.getElementById('regY');
@@ -83,6 +101,7 @@ function initTabs() {
 }
 
 await loadPaneFragments();
+initThemeToggle();
 initTabs();
 initSessionControls();
 initDataPane(populateAnalysisSelectors);

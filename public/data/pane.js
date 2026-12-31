@@ -66,11 +66,10 @@ function parseDatasetRows(ds) {
   });
 }
 
-function moveDataset(sourceId, targetFolderId, beforeDatasetId = null) {
+function moveDataset(sourceId, beforeDatasetId = null) {
   const srcIdx = state.datasets.findIndex(d => d.id === sourceId);
   if (srcIdx === -1) return;
   const [item] = state.datasets.splice(srcIdx, 1);
-  item.folderId = targetFolderId || null;
 
   if (beforeDatasetId && beforeDatasetId !== sourceId) {
     const targetIdx = state.datasets.findIndex(d => d.id === beforeDatasetId);
@@ -82,19 +81,10 @@ function moveDataset(sourceId, targetFolderId, beforeDatasetId = null) {
   state.datasets.push(item);
 }
 
-function moveFolder(sourceFolderId, targetFolderId) {
-  if (!sourceFolderId || !targetFolderId || sourceFolderId === targetFolderId) return;
-  const from = state.folders.findIndex(f => f.id === sourceFolderId);
-  const to = state.folders.findIndex(f => f.id === targetFolderId);
-  if (from === -1 || to === -1) return;
-  const [moved] = state.folders.splice(from, 1);
-  state.folders.splice(to, 0, moved);
-}
-
 function clearDragClasses() {
   document
-    .querySelectorAll('.dragging, .drag-target, .drag-over, .drag-target-folder')
-    .forEach(el => el.classList.remove('dragging', 'drag-target', 'drag-over', 'drag-target-folder'));
+    .querySelectorAll('.dragging, .drag-target')
+    .forEach(el => el.classList.remove('dragging', 'drag-target'));
 }
 
 function renderParserControls(ds) {
@@ -187,11 +177,18 @@ function renderDatasetNode(ds, nickCounts, onChange) {
     };
   } else {
     node.className = 'ds-row';
-    const previewRows = ds.rows.slice(0, 12);
+    const maxPreviewPage = Math.max(0, Math.ceil(ds.rows.length / 7) - 1);
+    ds.previewPage = Math.min(
+      Number.isInteger(ds.previewPage) ? Math.max(0, ds.previewPage) : 0,
+      maxPreviewPage
+    );
+    const previewStart = ds.previewPage * 7;
+    const previewRows = ds.rows.slice(previewStart, previewStart + 7);
+    const previewEnd = previewStart + previewRows.length;
     const sourceArg = ds.sourceValue || (ds.manualText ? 'manual text' : 'uploaded file');
     node.innerHTML = `
       <div class="row">
-        <span class="muted" title="Drag to reorder or drop into a folder">⋮⋮</span>
+        <span class="muted" title="Drag to reorder datasets">⋮⋮</span>
         <select data-nick="${ds.id}">${opts}</select>
         ${dup ? '<span class="warn">Duplicate</span>' : ''}
         <input data-label="${ds.id}" value="${escapeAttr(ds.label)}" aria-label="Dataset label" placeholder="Dataset label" style="min-width:160px;font-weight:600;" />
@@ -210,6 +207,13 @@ function renderDatasetNode(ds, nickCounts, onChange) {
           <thead><tr><th>colA</th><th>colB</th></tr></thead>
           <tbody>${previewRows.map(r => `<tr><td>${escapeAttr(r.x)}</td><td>${r.y}</td></tr>`).join('')}</tbody>
         </table>
+        <div class="row" style="justify-content:space-between;margin-top:8px;">
+          <span class="muted">${ds.rows.length ? `Showing lines ${previewStart + 1}-${previewEnd} of ${ds.rows.length}` : 'No preview rows'}</span>
+          <div class="row" style="margin:0;">
+            ${ds.previewPage > 0 ? '<button type="button" class="secondary" data-preview-prev>Previous 7 lines</button>' : ''}
+            ${previewEnd < ds.rows.length ? '<button type="button" class="secondary" data-preview-next>Next 7 lines</button>' : ''}
+          </div>
+        </div>
       ` : ''}
     `;
     node.querySelector('[data-nick]').onchange = e => {
@@ -229,6 +233,20 @@ function renderDatasetNode(ds, nickCounts, onChange) {
       ds.showPreview = !ds.showPreview;
       renderDataTree(onChange);
     };
+    const previousPreviewBtn = node.querySelector('[data-preview-prev]');
+    if (previousPreviewBtn) {
+      previousPreviewBtn.onclick = () => {
+        ds.previewPage -= 1;
+        renderDataTree(onChange);
+      };
+    }
+    const nextPreviewBtn = node.querySelector('[data-preview-next]');
+    if (nextPreviewBtn) {
+      nextPreviewBtn.onclick = () => {
+        ds.previewPage += 1;
+        renderDataTree(onChange);
+      };
+    }
     node.querySelector('[data-del]').onclick = () => {
       state.datasets = state.datasets.filter(d => d.id !== ds.id);
       renderDataTree(onChange);
@@ -317,39 +335,12 @@ function renderDatasetNode(ds, nickCounts, onChange) {
     e.stopPropagation();
     const payload = readDragPayload(e, state.dragPayload);
     if (!payload || payload.kind !== 'dataset' || payload.id === ds.id) return;
-    moveDataset(payload.id, ds.folderId, ds.id);
+    moveDataset(payload.id, ds.id);
     renderDataTree(onChange);
     onChange();
   });
 
   return node;
-}
-
-function wireFolderDrop(box, folderId, onChange) {
-  box.addEventListener('dragover', e => {
-    e.preventDefault();
-    const payload = readDragPayload(e, state.dragPayload);
-    if (payload?.kind === 'folder' && folderId && payload.id !== folderId) {
-      box.classList.add('drag-target-folder');
-    } else {
-      box.classList.add('drag-over');
-    }
-  });
-  box.addEventListener('dragleave', () => box.classList.remove('drag-over', 'drag-target-folder'));
-  box.addEventListener('drop', e => {
-    e.preventDefault();
-    box.classList.remove('drag-over', 'drag-target-folder');
-    const payload = readDragPayload(e, state.dragPayload);
-    if (!payload) return;
-    if (payload.kind === 'folder' && folderId) {
-      moveFolder(payload.id, folderId);
-      renderDataTree(onChange);
-    } else if (payload.kind === 'dataset') {
-      moveDataset(payload.id, folderId, null);
-      renderDataTree(onChange);
-      onChange();
-    }
-  });
 }
 
 export function renderDataTree(onChange) {
@@ -358,76 +349,20 @@ export function renderDataTree(onChange) {
   const nickCounts = new Map();
   state.datasets.forEach(d => nickCounts.set(d.nick, (nickCounts.get(d.nick) || 0) + 1));
 
-  const unfiled = state.datasets.filter(d => !d.folderId);
-  if (unfiled.length) {
-    const unfiledBox = document.createElement('div');
-    unfiledBox.className = 'folder-box';
-    unfiledBox.innerHTML = `<div class="folder-header"><strong>Unfiled</strong><span class="muted">${unfiled.length}</span></div>`;
-    const grid = document.createElement('div');
-    grid.className = 'folder-items-grid';
-    unfiled.forEach(ds => grid.appendChild(renderDatasetNode(ds, nickCounts, onChange)));
-    unfiledBox.appendChild(grid);
-    wireFolderDrop(unfiledBox, null, onChange);
-    root.appendChild(unfiledBox);
-  }
+  root.ondragover = e => {
+    const payload = readDragPayload(e, state.dragPayload);
+    if (payload?.kind === 'dataset') e.preventDefault();
+  };
+  root.ondrop = e => {
+    const payload = readDragPayload(e, state.dragPayload);
+    if (payload?.kind !== 'dataset') return;
+    e.preventDefault();
+    moveDataset(payload.id);
+    renderDataTree(onChange);
+    onChange();
+  };
 
-  state.folders.forEach(folder => {
-    const items = state.datasets.filter(d => d.folderId === folder.id);
-    const box = document.createElement('div');
-    box.className = `folder-box ${folder.minimized ? 'minimized' : ''}`;
-    box.draggable = true;
-
-    const header = document.createElement('div');
-    header.className = 'folder-header';
-    header.innerHTML = `
-      <span class="muted" title="Drag folder to move">⋮⋮</span>
-      <span>📁</span>
-      <input value="${escapeAttr(folder.name)}" style="font-weight:600;max-width:190px;width:100%;" />
-      ${folder.minimized ? `<span class="muted">${items.length}</span>` : `<span class="muted">${items.length} items</span>`}
-      <button type="button" class="secondary" data-min style="${folder.minimized ? '' : 'margin-left:auto;'}">${folder.minimized ? 'Expand' : 'Minimize'}</button>
-      ${folder.minimized ? '' : '<button type="button" class="secondary" data-del>Delete</button>'}
-    `;
-
-    const nameInput = header.querySelector('input');
-    nameInput.onclick = e => e.stopPropagation();
-    nameInput.onchange = e => { folder.name = e.target.value.trim() || 'Untitled Folder'; };
-
-    header.querySelector('[data-min]').onclick = e => {
-      e.stopPropagation();
-      folder.minimized = !folder.minimized;
-      renderDataTree(onChange);
-    };
-    const delBtn = header.querySelector('[data-del]');
-    if (delBtn) {
-      delBtn.onclick = () => {
-        state.datasets.forEach(d => { if (d.folderId === folder.id) d.folderId = null; });
-        state.folders = state.folders.filter(f => f.id !== folder.id);
-        renderDataTree(onChange);
-      };
-    }
-
-    box.appendChild(header);
-
-    if (!folder.minimized) {
-      const grid = document.createElement('div');
-      grid.className = 'folder-items-grid';
-      items.forEach(ds => grid.appendChild(renderDatasetNode(ds, nickCounts, onChange)));
-      box.appendChild(grid);
-    }
-
-    box.addEventListener('dragstart', e => {
-      state.dragPayload = { kind: 'folder', id: folder.id };
-      box.classList.add('dragging');
-      e.dataTransfer.setData('text/plain', JSON.stringify(state.dragPayload));
-    });
-    box.addEventListener('dragend', () => {
-      state.dragPayload = null;
-      clearDragClasses();
-    });
-
-    wireFolderDrop(box, folder.id, onChange);
-    root.appendChild(box);
-  });
+  state.datasets.forEach(ds => root.appendChild(renderDatasetNode(ds, nickCounts, onChange)));
 }
 
 export async function addDataset(onChange) {
@@ -515,13 +450,5 @@ export async function addDataset(onChange) {
 
 export function initDataPane(onChange) {
   document.getElementById('addSourceBtn').onclick = () => addDataset(onChange);
-  document.getElementById('addFolderBtn').onclick = () => {
-    state.folders.push({
-      id: `folder-${crypto.randomUUID().slice(0, 8)}`,
-      name: `Folder ${state.folders.length + 1}`,
-      minimized: false
-    });
-    renderDataTree(onChange);
-  };
   renderDataTree(onChange);
 }
