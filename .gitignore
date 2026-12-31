@@ -2,3 +2,8 @@
 *.stamp
 *.bak
 *.tmp
+
+# Cairn context bundles
+cairn-context.md
+cairn-snapshot.zip
+.cairn-bundle/
