@@ -1,0 +1,16 @@
+<div class="card">
+  <div class="row">
+    <strong>Add Source:</strong>
+    <select id="srcType">
+      <option value="fred">FRED Series ID</option>
+      <option value="csv">CSV</option>
+      <option value="json">JSON</option>
+    </select>
+    <input id="srcInput" placeholder="e.g. GDP or https://.../data.csv" style="min-width:260px;flex:1;" />
+    <input id="srcFile" type="file" accept=".csv,.txt,.tsv,.json" />
+    <button id="addSourceBtn">+ Add Dataset</button>
+    <button class="secondary" id="addFolderBtn">+ New Folder</button>
+  </div>
+  <textarea id="manualText" rows="3" placeholder="Optional manual rows (used only if no file or URL is provided): 2020-01-01, 100"></textarea>
+</div>
+<div id="dataTree" class="tree-grid"></div>

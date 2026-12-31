@@ -1,0 +1,35 @@
+<div class="plot-stage">
+  <div class="plot-canvas-pane">
+    <div class="plot-topbar">
+      <div class="row" style="margin:0;">
+        <strong>Interactive Graph</strong>
+        <span class="muted">· Datasets a-z · Lines A-Z</span>
+        <button type="button" class="secondary" data-range="1Y">1Y</button>
+        <button type="button" class="secondary" data-range="5Y">5Y</button>
+        <button type="button" class="secondary" data-range="10Y">10Y</button>
+        <button type="button" class="secondary active-range" data-range="MAX">Max</button>
+      </div>
+      <div class="row" style="margin:0;">
+        <button class="secondary" id="refreshPlotBtn">Refresh</button>
+        <button id="toggleDrawerBtn">Edit Graph</button>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="plotCanvas"></canvas></div>
+    <div id="plotErr" class="err"></div>
+  </div>
+
+  <aside id="plotDrawer" class="drawer" aria-label="Edit Graph Drawer">
+    <div class="drawer-head">
+      <strong>Edit Graph</strong>
+      <div class="row" style="margin:0;">
+        <button class="secondary" id="addLineBtn">+ Line</button>
+        <button class="secondary" id="closeDrawerBtn">Close</button>
+      </div>
+    </div>
+    <div class="drawer-tabs">
+      <button class="drawer-tab active" data-dtab="lines">Edit lines</button>
+      <button class="drawer-tab" data-dtab="format">Format</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+</div>

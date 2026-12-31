@@ -1,0 +1,12 @@
+services:
+  fred-clone:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./public:/app/public:ro
+    environment:
+      - FRED_API_KEY=${FRED_API_KEY:-}
+    command: ["node", "--watch", "server.js"]
+    restart: unless-stopped

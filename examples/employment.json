@@ -1,0 +1,196 @@
+{
+  "version": 4,
+  "data": {
+    "datasets": [
+      {
+        "type": "fred",
+        "sourceValue": "CE16OV",
+        "nick": "a",
+        "label": "EmploymentLevel",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "MANEMP",
+        "nick": "b",
+        "label": "All Employees, Manufacturing",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USEHS",
+        "nick": "c",
+        "label": "All Employees, Education and Health",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USGOVT",
+        "nick": "d",
+        "label": "All Employees, Government",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USPBS",
+        "nick": "e",
+        "label": "All Employees, Professional and Business Services",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USLAH",
+        "nick": "f",
+        "label": "All Employees, Leisure and Hospitality",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USTRADE",
+        "nick": "g",
+        "label": "All Employees, Retail",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USMINE",
+        "nick": "h",
+        "label": "All Employees, Mining and Logging",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "USCONS",
+        "nick": "i",
+        "label": "All Employees, Construction",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "CE16OV",
+        "nick": "j",
+        "label": "POPEmployed",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "PAYEMS",
+        "nick": "k",
+        "label": "All Employees, Total Nonfarm",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "json",
+        "sourceValue": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0",
+        "nick": "l",
+        "label": "BLS JSON data",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".Results.series[0].data[].year",
+        "pathB": ".Results.series[0].data[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "GDP",
+        "nick": "m",
+        "label": "FRED:GDP",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS14000001",
+        "nick": "n",
+        "label": "FRED:LNS14000001",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      }
+    ]
+  },
+  "plot": {
+    "lines": [
+      {
+        "nick": "A",
+        "title": "Manufacturing",
+        "formula": "b/a"
+      },
+      {
+        "nick": "B",
+        "title": "Education and Health",
+        "formula": "c/a"
+      },
+      {
+        "nick": "C",
+        "title": "Government",
+        "formula": "d/a"
+      },
+      {
+        "nick": "D",
+        "title": "Buisness Services",
+        "formula": "e/a"
+      },
+      {
+        "nick": "E",
+        "title": "Hospitality",
+        "formula": "f/a"
+      },
+      {
+        "nick": "F",
+        "title": "Retail",
+        "formula": "g/a"
+      },
+      {
+        "nick": "G",
+        "title": "Mining, Logging, and Construction",
+        "formula": "(h+i)/a"
+      },
+      {
+        "nick": "H",
+        "title": "Farm",
+        "formula": "(j-k)/a"
+      }
+    ]
+  },
+  "analyze": {
+    "regY": "",
+    "regX": [],
+    "quantileN": 7
+  }
+}

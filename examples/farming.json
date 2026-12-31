@@ -1,0 +1,106 @@
+{
+  "version": 4,
+  "data": {
+    "datasets": [
+      {
+        "type": "fred",
+        "sourceValue": "CE16OV",
+        "nick": "a",
+        "label": "EmploymentLevel",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "PAYEMS",
+        "nick": "b",
+        "label": "All Employees, Total Nonfarm",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "PI",
+        "nick": "c",
+        "label": "Personal Income",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "DFXARC1M027SBEA",
+        "nick": "d",
+        "label": "PCE: Food",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "DHLTRC1A027NBEA",
+        "nick": "e",
+        "label": "PCE: Health",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "FGEXPND",
+        "nick": "f",
+        "label": "Fed: Total",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "G160661A027NBEA",
+        "nick": "g",
+        "label": "Fed: Health",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      }
+    ]
+  },
+  "plot": {
+    "lines": [
+      {
+        "nick": "A",
+        "title": "Farmers",
+        "formula": "(a-b)/b"
+      },
+      {
+        "nick": "B",
+        "title": "PCE: Food",
+        "formula": "d/c"
+      },
+      {
+        "nick": "C",
+        "title": "PCE: Health",
+        "formula": "e/c"
+      },
+      {
+        "nick": "D",
+        "title": "Line D",
+        "formula": "g/f"
+      }
+    ]
+  },
+  "analyze": {
+    "regY": "",
+    "regX": [],
+    "quantileN": 7
+  }
+}

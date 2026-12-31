@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace — Data · Plot · Analyze</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@13.0.3/lib/browser/math.min.js"></script>
+</head>
+<body>
+  <nav class="navbar" aria-label="Primary Panes">
+    <button class="nav-tab active" data-pane="data">Data</button>
+    <button class="nav-tab" data-pane="plot">Plot</button>
+    <button class="nav-tab" data-pane="analyze">Analyze</button>
+    <button type="button" class="nav-tab" id="saveSessionBtn" style="flex:0 0 auto;">Save JSON</button>
+    <button type="button" class="nav-tab" id="loadSessionBtn" style="flex:0 0 auto;">Load JSON</button>
+    <input type="file" id="sessionFileInput" accept="application/json,.json" hidden />
+  </nav>
+
+  <main class="wrap">
+    <section id="pane-data" class="pane active" data-src="/data/pane.html"></section>
+    <section id="pane-plot" class="pane" data-src="/plot/pane.html"></section>
+    <section id="pane-analyze" class="pane" data-src="/analyze/pane.html"></section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

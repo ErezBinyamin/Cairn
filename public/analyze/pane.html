@@ -1,0 +1,60 @@
+<div class="card">
+  <div class="row">
+    <strong>Models:</strong>
+    <div id="modelTabs" class="x-picker"></div>
+    <button type="button" class="secondary" id="addModelBtn">+ New Model</button>
+    <button type="button" class="secondary" id="runAllModelsBtn">Run All</button>
+  </div>
+  <div class="row">
+    <label style="flex:1;min-width:300px;">
+      Formula (<code>lm</code>):
+      <input id="lmFormula" placeholder="e.g. a ~ log(b) + c + d" style="width:100%;font-family:monospace;margin-top:4px;" />
+    </label>
+    <label style="width:110px;">
+      Quantiles:
+      <input id="quantileN" type="number" min="2" max="20" value="4" style="width:100%;margin-top:4px;" />
+    </label>
+    <button id="runAnalysisBtn">Fit Model</button>
+  </div>
+  <div class="row">
+    <label style="flex:1;min-width:280px;">
+      <code>linearHypothesis</code> restrictions:
+      <input id="hypothesesInput" placeholder="e.g. log(b)=0, c=0" style="width:100%;font-family:monospace;margin-top:4px;" />
+    </label>
+    <label class="x-chip" style="margin-top:18px;">
+      <input type="checkbox" id="useRobustSe" checked />
+      <span>HC1 Robust SE (<code>coeftest</code> / <code>hccm</code>)</span>
+    </label>
+  </div>
+  <div class="row">
+    <span class="muted">Available series:</span>
+    <div id="regXChecks" class="x-picker"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;">
+    <strong>Coefficient &amp; Significance Plot (95% CI)</strong>
+    <span class="muted">Blue = p &lt; 0.05 · Slate = borderline · Gray = n.s.</span>
+  </div>
+  <div style="position:relative;height:300px;">
+    <canvas id="coefCanvas"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+    <strong>Model Comparison &amp; R-Style Summary</strong>
+    <div class="row" style="gap:6px;margin:0;font-size:12px;">
+      <span class="muted">Sig ramp:</span>
+      <span style="padding:2px 7px;border-radius:4px;background:rgba(29,78,216,0.18);color:#1e3a8a;font-weight:700;">&lt;0.001 ***</span>
+      <span style="padding:2px 7px;border-radius:4px;background:rgba(37,99,235,0.13);color:#1d4ed8;font-weight:600;">&lt;0.01 **</span>
+      <span style="padding:2px 7px;border-radius:4px;background:rgba(59,130,246,0.08);color:#2563eb;font-weight:600;">&lt;0.05 *</span>
+      <span style="padding:2px 7px;border-radius:4px;background:rgba(148,163,184,0.14);color:#475569;font-weight:500;">&lt;0.1 .</span>
+      <span style="padding:2px 7px;border-radius:4px;background:rgba(148,163,184,0.06);color:#94a3b8;">n.s.</span>
+    </div>
+  </div>
+  <div id="diagBadges" class="row" style="gap:8px;flex-wrap:wrap;"></div>
+  <div id="coefTableWrap"></div>
+  <pre id="reportOut">Click "Fit Model" or "Run All" to estimate OLS models, BP test, Wald F-test, and robust t-tests.</pre>
+</div>

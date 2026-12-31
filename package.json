@@ -1,0 +1,12 @@
+{
+  "name": "fred-clone",
+  "version": "1.0.0",
+  "description": "Local dockerized FRED graph & formula replicator",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
