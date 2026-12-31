@@ -1,7 +1,11 @@
 import { LOWER } from '../util/constants.js';
 import { state } from '../util/state.js';
 import { readDragPayload } from '../util/format.js';
-import { parseTwoColumn } from '../util/parsers.js';
+import {
+  DEFAULT_HTML_PARSER_SCRIPT,
+  parseHtmlScriptRows,
+  parseTwoColumn
+} from '../util/parsers.js';
 import { nextLowerNick } from '../util/series.js';
 
 function escapeAttr(value) {
@@ -12,7 +16,46 @@ function escapeAttr(value) {
     .replace(/>/g, '&gt;');
 }
 
+function highlightJs(code) {
+  const escaped = escapeAttr(code);
+  const tokenRegex =
+    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\b(?:const|let|var|function|return|if|else|for|of|in|new|try|catch|throw|continue|break)\b|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*(?=\s*\())/gm;
+  return escaped.replace(tokenRegex, match => {
+    if (match.startsWith('//') || match.startsWith('/*')) {
+      return `<span class="tok-cmt">${match}</span>`;
+    }
+    if (match.startsWith("'") || match.startsWith('"') || match.startsWith('`')) {
+      return `<span class="tok-str">${match}</span>`;
+    }
+    if (/^\d/.test(match)) {
+      return `<span class="tok-num">${match}</span>`;
+    }
+    if (/^(const|let|var|function|return|if|else|for|of|in|new|try|catch|throw|continue|break)$/.test(match)) {
+      return `<span class="tok-kw">${match}</span>`;
+    }
+    return `<span class="tok-fn">${match}</span>`;
+  });
+}
+
+function syncHtmlHighlight(node, dsId) {
+  const textarea = node.querySelector(`[data-html-script="${dsId}"]`);
+  const pre = node.querySelector(`[data-html-highlight="${dsId}"]`);
+  if (!textarea || !pre) return;
+  const codeEl = pre.querySelector('code');
+  if (codeEl) codeEl.innerHTML = highlightJs(textarea.value) + '\n';
+  pre.scrollTop = textarea.scrollTop;
+  pre.scrollLeft = textarea.scrollLeft;
+}
+
 function parseDatasetRows(ds) {
+  if (ds.type === 'html') {
+    return parseHtmlScriptRows(ds.rawText, ds.htmlScript || DEFAULT_HTML_PARSER_SCRIPT, {
+      url: ds.sourceValue || '',
+      type: 'html',
+      colA: ds.colA ?? 0,
+      colB: ds.colB ?? 1
+    });
+  }
   const mode = ds.type === 'json' ? 'json' : ds.type === 'csv' ? 'csv' : 'auto';
   return parseTwoColumn(ds.rawText, ds.regex || '', {
     mode,
@@ -49,11 +92,37 @@ function moveFolder(sourceFolderId, targetFolderId) {
 }
 
 function clearDragClasses() {
-  document.querySelectorAll('.dragging, .drag-target, .drag-over, .drag-target-folder')
+  document
+    .querySelectorAll('.dragging, .drag-target, .drag-over, .drag-target-folder')
     .forEach(el => el.classList.remove('dragging', 'drag-target', 'drag-over', 'drag-target-folder'));
 }
 
 function renderParserControls(ds) {
+  if (ds.type === 'html') {
+    const scriptVal = ds.htmlScript || DEFAULT_HTML_PARSER_SCRIPT;
+    return `
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:6px;">
+        <div class="row" style="justify-content:space-between;margin:0;">
+          <span class="muted">HTML DOM Script (<code>doc, meta</code> → <code>{ colA, colB }</code> or <code>{ rows }</code>)</span>
+          <div class="row" style="margin:0;">
+            <button type="button" class="secondary" data-inspect-html="${ds.id}">Inspect Tables</button>
+            <button type="button" class="secondary" data-reset-html="${ds.id}">Reset Skeleton</button>
+            <button class="secondary" data-reparse="${ds.id}">Apply Parser</button>
+          </div>
+        </div>
+        <div class="html-editor-shell">
+          <pre class="html-highlight-layer" data-html-highlight="${ds.id}" aria-hidden="true"><code>${highlightJs(scriptVal)}\n</code></pre>
+          <textarea
+            class="html-script-input"
+            data-html-script="${ds.id}"
+            spellcheck="false"
+          >${escapeAttr(scriptVal)}</textarea>
+        </div>
+        <pre data-html-inspect-out="${ds.id}" style="display:none;margin:0;max-height:160px;overflow:auto;"></pre>
+      </div>
+    `;
+  }
+
   if (ds.type === 'json') {
     return `
       <div class="row">
@@ -165,8 +234,54 @@ function renderDatasetNode(ds, nickCounts, onChange) {
       renderDataTree(onChange);
       onChange();
     };
+
+    const htmlScriptEl = node.querySelector(`[data-html-script="${ds.id}"]`);
+    if (htmlScriptEl) {
+      syncHtmlHighlight(node, ds.id);
+      htmlScriptEl.addEventListener('input', () => {
+        ds.htmlScript = htmlScriptEl.value;
+        syncHtmlHighlight(node, ds.id);
+      });
+      htmlScriptEl.addEventListener('scroll', () => {
+        syncHtmlHighlight(node, ds.id);
+      });
+    }
+
+    const inspectBtn = node.querySelector(`[data-inspect-html="${ds.id}"]`);
+    if (inspectBtn) {
+      inspectBtn.onclick = () => {
+        const out = node.querySelector(`[data-html-inspect-out="${ds.id}"]`);
+        if (!out || typeof DOMParser === 'undefined') return;
+        const doc = new DOMParser().parseFromString(ds.rawText || '', 'text/html');
+        const tables = Array.from(doc.querySelectorAll('table'));
+        const summary = tables.map((t, i) => {
+          const rows = Array.from(t.querySelectorAll('tr'));
+          const firstRow = rows[0]
+            ? Array.from(rows[0].querySelectorAll('th, td')).map(c => c.textContent.replace(/\s+/g, ' ').trim()).slice(0, 6)
+            : [];
+          const sampleRow = rows.find(r => r.querySelector('td'));
+          const sampleCells = sampleRow
+            ? Array.from(sampleRow.querySelectorAll('th, td')).map(c => c.textContent.replace(/\s+/g, ' ').trim()).slice(0, 6)
+            : [];
+          return `[table ${i}] id="${t.id || ''}" rows=${rows.length} hdr=${JSON.stringify(firstRow)} sample=${JSON.stringify(sampleCells)}`;
+        });
+        out.style.display = 'block';
+        out.textContent = summary.length ? summary.join('\n') : 'No <table> elements found in rawText.';
+      };
+    }
+
+    const resetHtmlBtn = node.querySelector(`[data-reset-html="${ds.id}"]`);
+    if (resetHtmlBtn) {
+      resetHtmlBtn.onclick = () => {
+        ds.htmlScript = DEFAULT_HTML_PARSER_SCRIPT;
+        renderDataTree(onChange);
+      };
+    }
+
     node.querySelector('[data-reparse]').onclick = () => {
-      if (ds.type === 'json') {
+      if (ds.type === 'html') {
+        ds.htmlScript = node.querySelector(`[data-html-script="${ds.id}"]`)?.value ?? DEFAULT_HTML_PARSER_SCRIPT;
+      } else if (ds.type === 'json') {
         ds.pathA = node.querySelector(`[data-jq-a="${ds.id}"]`)?.value ?? '.observations[].date';
         ds.pathB = node.querySelector(`[data-jq-b="${ds.id}"]`)?.value ?? '.observations[].value';
       } else {
@@ -370,6 +485,7 @@ export async function addDataset(onChange) {
     type,
     sourceValue: type === 'fred' ? (input || 'GDP').toUpperCase() : input,
     manualText: !hasFile && !hasUrl ? manual : '',
+    htmlScript: type === 'html' ? DEFAULT_HTML_PARSER_SCRIPT : '',
     nick,
     label,
     rawText,

@@ -1,30 +1,105 @@
-function parseHtmlTableRows(rawText) {
+export const DEFAULT_HTML_PARSER_SCRIPT = `// Edit selector / colAIdx / colBIdx for BLS cpsaat18.htm
+const tables = Array.from(doc.querySelectorAll('table'));
+const table =
+  doc.querySelector('#data-table-observations') ||
+  tables.find(t => t.querySelectorAll('tr').length > 50) ||
+  tables[0];
+
+if (!table) return { colA: [], colB: [] };
+
+const colAIdx = Number.isFinite(Number(meta?.colA)) ? Number(meta.colA) : 0;
+const colBIdx = Number.isFinite(Number(meta?.colB)) ? Number(meta.colB) : 1;
+const colA = [];
+const colB = [];
+
+for (const tr of table.querySelectorAll('tr')) {
+  const cells = Array.from(tr.querySelectorAll('th, td')).map(el =>
+    (el.textContent || '').replace(/\\s+/g, ' ').trim()
+  );
+  if (cells.length <= Math.max(colAIdx, colBIdx)) continue;
+
+  const x = cells[colAIdx];
+  const rawY = cells[colBIdx].replace(/[,$%\\s]/g, '').replace(/\\(\\d+\\)$/, '');
+  const y = Number(rawY);
+  if (x && Number.isFinite(y)) {
+    colA.push(x);
+    colB.push(y);
+  }
+}
+
+return { colA, colB };
+`;
+
+function parseHtmlTableRows(rawText, colA = 0, colB = 1) {
   if (typeof DOMParser === 'undefined') return null;
   const doc = new DOMParser().parseFromString(rawText, 'text/html');
   const table =
     doc.querySelector('#data-table-observations') ||
     Array.from(doc.querySelectorAll('table')).find(t =>
-      /date/i.test(t.textContent || '') && /value/i.test(t.textContent || '')
+      t.querySelectorAll('tbody tr').length > 0
     );
   if (!table) return null;
 
+  const idxA = Math.max(0, parseInt(colA, 10) || 0);
+  const idxB = Math.max(0, parseInt(colB, 10) || 1);
   const rows = [];
+
   for (const tr of table.querySelectorAll('tbody tr')) {
-    const th = tr.querySelector('th');
-    const tds = tr.querySelectorAll('td');
-    const x = (th ? th.textContent : tds[0]?.textContent || '').trim();
-    const rawY = (th ? tds[0]?.textContent : tds[1]?.textContent || '').trim();
-    if (!x || !rawY || rawY === '.') continue;
+    const cells = Array.from(tr.querySelectorAll('th, td')).map(el =>
+      (el.textContent || '').replace(/\s+/g, ' ').trim()
+    );
+    if (cells.length <= Math.max(idxA, idxB)) continue;
+
+    const x = cells[idxA];
+    const rawY = cells[idxB].replace(/[,$%]/g, '');
+    if (!x || !rawY || rawY === '.' || rawY === '—' || rawY === '-') continue;
+
     const y = Number(rawY);
     if (Number.isFinite(y)) rows.push({ x, y });
   }
   return rows;
 }
 
+export function parseHtmlScriptRows(rawText, scriptText, meta = {}) {
+  if (typeof DOMParser === 'undefined') return [];
+  const doc = new DOMParser().parseFromString(String(rawText || ''), 'text/html');
+  const code = String(scriptText || DEFAULT_HTML_PARSER_SCRIPT);
+
+  let out;
+  try {
+    const fn = new Function('doc', 'meta', `"use strict";\n${code}`);
+    out = fn(doc, meta);
+  } catch {
+    return [];
+  }
+
+  if (!out) return [];
+  if (Array.isArray(out)) {
+    return out
+      .map(r => ({ x: String(r?.x ?? '').trim(), y: Number(r?.y) }))
+      .filter(r => r.x && Number.isFinite(r.y));
+  }
+  if (Array.isArray(out.rows)) {
+    return out.rows
+      .map(r => ({ x: String(r?.x ?? '').trim(), y: Number(r?.y) }))
+      .filter(r => r.x && Number.isFinite(r.y));
+  }
+  if (Array.isArray(out.colA) && Array.isArray(out.colB)) {
+    const len = Math.min(out.colA.length, out.colB.length);
+    const rows = [];
+    for (let i = 0; i < len; i++) {
+      const x = String(out.colA[i] ?? '').trim();
+      const y = Number(out.colB[i]);
+      if (x && Number.isFinite(y)) rows.push({ x, y });
+    }
+    return rows;
+  }
+  return [];
+}
+
 function tokenizeJqExpr(expr) {
   const cleaned = String(expr || '').trim();
   if (!cleaned) return [];
-  // Split top-level pipes, then extract .field, [index], or []
   const stages = cleaned.split('|').map(s => s.trim()).filter(Boolean);
   const tokens = [];
   for (const stage of stages) {
@@ -101,6 +176,14 @@ export function parseTwoColumn(rawText, regexStr, opts = {}) {
   const text = String(rawText || '').replace(/\r\n/g, '\n');
   const mode = opts.mode || 'auto';
 
+  if (mode === 'html') {
+    return parseHtmlScriptRows(text, opts.htmlScript || DEFAULT_HTML_PARSER_SCRIPT, {
+      url: opts.url || '',
+      type: 'html',
+      colA: opts.colA ?? 0,
+      colB: opts.colB ?? 1
+    });
+  }
   if (mode === 'json') {
     return parseJsonJqPaths(text, opts.pathA, opts.pathB);
   }
@@ -133,7 +216,7 @@ export function parseTwoColumn(rawText, regexStr, opts = {}) {
 
   const trimmed = text.trim();
   if (/^\s*<(!doctype|html|table|tbody|tr|div|section)/i.test(trimmed) || trimmed.includes('id="data-table-observations"')) {
-    const htmlRows = parseHtmlTableRows(trimmed);
+    const htmlRows = parseHtmlTableRows(trimmed, opts.colA ?? 0, opts.colB ?? 1);
     if (htmlRows && htmlRows.length > 0) return htmlRows;
   }
 

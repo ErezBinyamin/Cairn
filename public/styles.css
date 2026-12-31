@@ -534,3 +534,93 @@ pre {
   font-size: 0.82rem;
   font-family: monospace;
 }
+
+.code-editor-shell {
+  position: relative;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #020617;
+  overflow: hidden;
+  min-height: 230px;
+}
+
+.code-highlight,
+.code-input {
+  margin: 0;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  width: 100%;
+  height: 250px;
+}
+
+.code-highlight {
+  position: relative;
+  color: #e2e8f0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.code-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: transparent;
+  caret-color: #f8fafc;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: vertical;
+}
+
+.html-editor-shell {
+  position: relative;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #020617;
+  overflow: hidden;
+  height: 230px;
+}
+
+.html-highlight-layer,
+.html-script-input {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  width: 100%;
+  height: 100%;
+}
+
+.html-highlight-layer {
+  position: relative;
+  color: #e2e8f0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.html-script-input {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: transparent;
+  caret-color: #f8fafc;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+}
+
+.tok-kw { color: #93c5fd; font-weight: 600; }
+.tok-str { color: #86efac; }
+.tok-num { color: #fde68a; }
+.tok-cmt { color: #64748b; font-style: italic; }
+.tok-fn { color: #c4b5fd; }
