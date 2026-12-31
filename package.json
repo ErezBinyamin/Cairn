@@ -1,7 +1,7 @@
 {
-  "name": "fred-clone",
+  "name": "cairn",
   "version": "1.0.0",
-  "description": "Local dockerized FRED graph & formula replicator",
+  "description": "Local dockerized data analysis workbench",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

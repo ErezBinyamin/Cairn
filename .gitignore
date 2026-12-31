@@ -1,1 +1,4 @@
 # Ignore this stuff
+*.stamp
+*.bak
+*.tmp

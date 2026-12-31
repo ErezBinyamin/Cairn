@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-IMAGE_NAME ?= fred-clone
+IMAGE_NAME ?= cairn
 KEEPFILE   ?= .build.stamp
 DEPS       := Dockerfile package.json server.js $(shell find public -type f ! -name '*.bak')
 BFLAGS     ?=

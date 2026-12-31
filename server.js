@@ -53,7 +53,7 @@ app.get('/api/series/:id', async (req, res) => {
     }
 
     const csvUrl = `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(seriesId)}`;
-    const response = await fetch(csvUrl, { headers: { 'User-Agent': 'fred-clone-local/1.0' } });
+    const response = await fetch(csvUrl, { headers: { 'User-Agent': 'cairn-local/1.0' } });
     const text = await response.text();
 
     if (!response.ok) {
@@ -84,7 +84,7 @@ app.post('/api/fetch-url', async (req, res) => {
 
   try {
     const response = await fetch(parsedUrl.toString(), {
-      headers: { 'User-Agent': 'fred-clone-local/1.0' }
+      headers: { 'User-Agent': 'cairn-local/1.0' }
     });
     const text = await response.text();
     if (!response.ok) {
