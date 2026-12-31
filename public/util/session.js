@@ -60,7 +60,7 @@ export function exportSessionConfig() {
   };
 }
 
-export function downloadSessionJson(filename = 'fred-clone-session.json') {
+export function downloadSessionJson(filename = 'cairn-session.json') {
   const payload = JSON.stringify(exportSessionConfig(), null, 2);
   const blob = new Blob([payload], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
