@@ -57,45 +57,34 @@ function renderModelTabs() {
     };
     wrap.appendChild(btn);
   });
+
+  const delBtn = document.getElementById('deleteModelBtn');
+  if (delBtn) {
+    delBtn.disabled = models.length <= 1;
+    delBtn.style.opacity = models.length <= 1 ? '0.45' : '1';
+  }
 }
 
 function syncInputsToModel() {
   const m = activeModel();
+  const nameInp = document.getElementById('modelNameInput');
+  if (nameInp) {
+    m.name = nameInp.value.trim() || m.name || 'Model';
+  }
   m.formula = document.getElementById('lmFormula').value.trim();
   m.hypotheses = document.getElementById('hypothesesInput').value.trim();
 }
 
 function loadModelToInputs() {
   const m = activeModel();
+  const nameInp = document.getElementById('modelNameInput');
+  if (nameInp) nameInp.value = m.name;
   document.getElementById('lmFormula').value = m.formula;
   document.getElementById('hypothesesInput').value = m.hypotheses;
 }
 
-export function populateAnalysisSelectors() {
-  const all = getAllSeriesMaps();
-  const xBox = document.getElementById('regXChecks');
-  const entries = Array.from(all.entries());
-
-  xBox.innerHTML = entries
-    .map(
-      ([k, v]) => `
-      <button type="button" class="x-chip" data-insert="${k}" title="Insert ${k} into formula">
-        <span class="${v.kind === 'line' ? 'badge-line' : 'badge'}">${k}</span>
-        <span>${v.label}</span>
-      </button>
-    `
-    )
-    .join('');
-
-  xBox.querySelectorAll('[data-insert]').forEach(btn => {
-    btn.onclick = () => {
-      const inp = document.getElementById('lmFormula');
-      const token = btn.dataset.insert;
-      inp.value = inp.value ? `${inp.value} + ${token}` : token;
-      inp.focus();
-    };
-  });
-}
+// Kept exported so public/app.js imports remain valid without "Available series" UI.
+export function populateAnalysisSelectors() {}
 
 function renderCoefChart(res, useRobust) {
   const canvas = document.getElementById('coefCanvas');
@@ -256,7 +245,7 @@ function renderActiveReport() {
     .filter(mod => mod.result && !mod.result.error)
     .map(
       mod =>
-        `${mod.name.padEnd(10)} | n=${String(mod.result.n).padEnd(4)} | R2=${fmtNum(mod.result.r2)} | AdjR2=${fmtNum(mod.result.adjR2)} | RSE=${fmtNum(mod.result.rse)}`
+        `${mod.name.padEnd(16)} | n=${String(mod.result.n).padEnd(4)} | R2=${fmtNum(mod.result.r2)} | AdjR2=${fmtNum(mod.result.adjR2)} | RSE=${fmtNum(mod.result.rse)}`
     );
 
   const bpLine = `bptest: BP = ${fmtNum(res.bp.stat)} (df=${res.bp.df}), p = ${fmtNum(res.bp.pValue)}`;
@@ -267,6 +256,7 @@ function renderActiveReport() {
     : 'linearHypothesis: (none specified)';
 
   out.textContent = [
+    `Model: ${m.name}`,
     `Call: lm(formula = ${res.formula})`,
     `Residual standard error: ${fmtNum(res.rse)} on ${res.dfResid} degrees of freedom`,
     `Multiple R-squared: ${fmtNum(res.r2)}, Adjusted R-squared: ${fmtNum(res.adjR2)}`,
@@ -293,6 +283,7 @@ export function runAnalysis() {
     seriesMaps,
     hypothesesText: m.hypotheses
   });
+  renderModelTabs();
   renderActiveReport();
 }
 
@@ -307,13 +298,42 @@ export function runAllModels() {
       hypothesesText: m.hypotheses
     });
   });
+  renderModelTabs();
   renderActiveReport();
 }
 
 export function initAnalyzePane() {
   loadModelToInputs();
   renderModelTabs();
-  populateAnalysisSelectors();
+
+  const nameInp = document.getElementById('modelNameInput');
+  if (nameInp) {
+    nameInp.oninput = () => {
+      const m = activeModel();
+      m.name = nameInp.value.trim() || 'Model';
+      renderModelTabs();
+    };
+    nameInp.onchange = () => {
+      syncInputsToModel();
+      loadModelToInputs();
+      renderModelTabs();
+      renderActiveReport();
+    };
+  }
+
+  const delBtn = document.getElementById('deleteModelBtn');
+  if (delBtn) {
+    delBtn.onclick = () => {
+      if (models.length <= 1) return;
+      const idx = models.findIndex(m => m.id === activeModelId);
+      if (idx === -1) return;
+      models.splice(idx, 1);
+      activeModelId = models[Math.max(0, idx - 1)].id;
+      loadModelToInputs();
+      renderModelTabs();
+      renderActiveReport();
+    };
+  }
 
   document.getElementById('addModelBtn').onclick = () => {
     syncInputsToModel();

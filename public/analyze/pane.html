@@ -6,6 +6,13 @@
     <button type="button" class="secondary" id="runAllModelsBtn">Run All</button>
   </div>
   <div class="row">
+    <label style="flex:1;min-width:200px;max-width:300px;">
+      Model Name:
+      <input id="modelNameInput" placeholder="e.g. Baseline OLS" style="width:100%;margin-top:4px;" />
+    </label>
+    <button type="button" class="btn-x" id="deleteModelBtn" style="margin-top:18px;" title="Delete active model" aria-label="Delete active model">×</button>
+  </div>
+  <div class="row">
     <label style="flex:1;min-width:300px;">
       Formula (<code>lm</code>):
       <input id="lmFormula" placeholder="e.g. a ~ log(b) + c + d" style="width:100%;font-family:monospace;margin-top:4px;" />
@@ -25,10 +32,6 @@
       <input type="checkbox" id="useRobustSe" checked />
       <span>HC1 Robust SE (<code>coeftest</code> / <code>hccm</code>)</span>
     </label>
-  </div>
-  <div class="row">
-    <span class="muted">Available series:</span>
-    <div id="regXChecks" class="x-picker"></div>
   </div>
 </div>
 
