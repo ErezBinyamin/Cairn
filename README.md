@@ -19,17 +19,18 @@ make run
 
 ## TODO
 ### Data
-- [ ] HTML DOM parser
+- [x] HTML DOM parser
 - [ ] Data sensitization (Ignore, typecast, math..)
-- [ ] Manual entry
-- [ ] Manual edit
+- [x] Manual entry
+- [x] Manual edit
 - [ ] Separate datasets into local temporary database
 ### Plot
 - [ ] export PDF
-- [ ] export SVG
+- [x] export SVG
 - [ ] Recession shading
 - [ ] Other event shading
 - [ ] Regression/splines smoothing options
+- [x] multiplot
 ### Analyze
 - [ ] Major overhaul... better UI
 - [ ] New visualizations
