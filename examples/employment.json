@@ -1,12 +1,122 @@
 {
-  "version": 4,
+  "version": 5,
   "data": {
     "datasets": [
       {
         "type": "fred",
         "sourceValue": "CE16OV",
         "nick": "a",
-        "label": "EmploymentLevel",
+        "label": "Employement Level",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000002",
+        "nick": "b",
+        "label": "Women",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000315",
+        "nick": "c",
+        "label": "MarriedWomen",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12024230",
+        "nick": "d",
+        "label": "55+",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNU02073395",
+        "nick": "e",
+        "label": "ForeignBorn",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12027662",
+        "nick": "f",
+        "label": "25+_Bachelors+",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000009",
+        "nick": "g",
+        "label": "Hispanic",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000006",
+        "nick": "h",
+        "label": "Black",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000012",
+        "nick": "i",
+        "label": "16-19",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000036",
+        "nick": "j",
+        "label": "20-24",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000089",
+        "nick": "k",
+        "label": "25-34",
+        "colA": 0,
+        "colB": 1,
+        "pathA": ".observations[].date",
+        "pathB": ".observations[].value"
+      },
+      {
+        "type": "fred",
+        "sourceValue": "LNS12000091",
+        "nick": "l",
+        "label": "35-44",
         "colA": 0,
         "colB": 1,
         "pathA": ".observations[].date",
@@ -15,7 +125,7 @@
       {
         "type": "fred",
         "sourceValue": "MANEMP",
-        "nick": "b",
+        "nick": "m",
         "label": "All Employees, Manufacturing",
         "colA": 0,
         "colB": 1,
@@ -25,7 +135,7 @@
       {
         "type": "fred",
         "sourceValue": "USEHS",
-        "nick": "c",
+        "nick": "n",
         "label": "All Employees, Education and Health",
         "colA": 0,
         "colB": 1,
@@ -35,7 +145,7 @@
       {
         "type": "fred",
         "sourceValue": "USGOVT",
-        "nick": "d",
+        "nick": "o",
         "label": "All Employees, Government",
         "colA": 0,
         "colB": 1,
@@ -45,7 +155,7 @@
       {
         "type": "fred",
         "sourceValue": "USPBS",
-        "nick": "e",
+        "nick": "p",
         "label": "All Employees, Professional and Business Services",
         "colA": 0,
         "colB": 1,
@@ -55,7 +165,7 @@
       {
         "type": "fred",
         "sourceValue": "USLAH",
-        "nick": "f",
+        "nick": "q",
         "label": "All Employees, Leisure and Hospitality",
         "colA": 0,
         "colB": 1,
@@ -65,7 +175,7 @@
       {
         "type": "fred",
         "sourceValue": "USTRADE",
-        "nick": "g",
+        "nick": "r",
         "label": "All Employees, Retail",
         "colA": 0,
         "colB": 1,
@@ -75,7 +185,7 @@
       {
         "type": "fred",
         "sourceValue": "USMINE",
-        "nick": "h",
+        "nick": "s",
         "label": "All Employees, Mining and Logging",
         "colA": 0,
         "colB": 1,
@@ -85,7 +195,7 @@
       {
         "type": "fred",
         "sourceValue": "USCONS",
-        "nick": "i",
+        "nick": "t",
         "label": "All Employees, Construction",
         "colA": 0,
         "colB": 1,
@@ -94,49 +204,9 @@
       },
       {
         "type": "fred",
-        "sourceValue": "CE16OV",
-        "nick": "j",
-        "label": "POPEmployed",
-        "colA": 0,
-        "colB": 1,
-        "pathA": ".observations[].date",
-        "pathB": ".observations[].value"
-      },
-      {
-        "type": "fred",
         "sourceValue": "PAYEMS",
-        "nick": "k",
+        "nick": "u",
         "label": "All Employees, Total Nonfarm",
-        "colA": 0,
-        "colB": 1,
-        "pathA": ".observations[].date",
-        "pathB": ".observations[].value"
-      },
-      {
-        "type": "json",
-        "sourceValue": "https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0",
-        "nick": "l",
-        "label": "BLS JSON data",
-        "colA": 0,
-        "colB": 1,
-        "pathA": ".Results.series[0].data[].year",
-        "pathB": ".Results.series[0].data[].value"
-      },
-      {
-        "type": "fred",
-        "sourceValue": "GDP",
-        "nick": "m",
-        "label": "FRED:GDP",
-        "colA": 0,
-        "colB": 1,
-        "pathA": ".observations[].date",
-        "pathB": ".observations[].value"
-      },
-      {
-        "type": "fred",
-        "sourceValue": "LNS14000001",
-        "nick": "n",
-        "label": "FRED:LNS14000001",
         "colA": 0,
         "colB": 1,
         "pathA": ".observations[].date",
@@ -145,52 +215,317 @@
     ]
   },
   "plot": {
+    "activePlotId": "plot-a1347343-0815-4b03-aa0f-016e46e66984",
+    "plots": [
+      {
+        "id": "plot-6dc64ecc-1b0d-4e80-b7d4-3ebf389dbde3",
+        "name": "MarriedWomen",
+        "lines": [
+          {
+            "nick": "A",
+            "title": "Working Married Women",
+            "color": "#1d4ed8",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "c/b",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "B",
+            "title": "Working Single Women",
+            "color": "#f46d43",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "(b-c)/b",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          }
+        ],
+        "axisTitles": {
+          "x": "Date",
+          "y": "Value"
+        },
+        "range": "MAX"
+      },
+      {
+        "id": "plot-2faf161f-a058-4d56-873f-3e50c3ec910c",
+        "name": "Age",
+        "lines": [
+          {
+            "nick": "A",
+            "title": "16-19",
+            "color": "#d53e4f",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "i/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "B",
+            "title": "20-24",
+            "color": "#f46d43",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "j/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "C",
+            "title": "25-34",
+            "color": "#fdae61",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "k/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "D",
+            "title": "35-44",
+            "color": "#abdda4",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "l/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          }
+        ],
+        "axisTitles": {
+          "x": "Date",
+          "y": "Value"
+        },
+        "range": "MAX"
+      },
+      {
+        "id": "plot-a1347343-0815-4b03-aa0f-016e46e66984",
+        "name": "Industries",
+        "lines": [
+          {
+            "nick": "A",
+            "title": "Manufacturing",
+            "color": "#1c71d8",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "m/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "B",
+            "title": "Health",
+            "color": "#f46d43",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "n/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "C",
+            "title": "Government",
+            "color": "#2ec27e",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "o/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "D",
+            "title": "Buisness",
+            "color": "#ffffff",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "p/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "E",
+            "title": "Hospitality",
+            "color": "#813d9c",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "q/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "F",
+            "title": "Retail",
+            "color": "#dc8add",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "r/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "G",
+            "title": "Construction, Mining, and Logging",
+            "color": "#62a0ea",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "(s+t)/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          },
+          {
+            "nick": "H",
+            "title": "Farming",
+            "color": "#865e3c",
+            "thickness": 2,
+            "style": "solid",
+            "fill": false,
+            "formula": "(a-u)/a",
+            "units": "lin",
+            "freq": "orig",
+            "calculus": "none"
+          }
+        ],
+        "axisTitles": {
+          "x": "Date",
+          "y": "Value"
+        },
+        "range": "MAX"
+      }
+    ],
     "lines": [
       {
         "nick": "A",
         "title": "Manufacturing",
-        "formula": "b/a"
+        "color": "#1c71d8",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "m/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "B",
-        "title": "Education and Health",
-        "formula": "c/a"
+        "title": "Health",
+        "color": "#f46d43",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "n/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "C",
         "title": "Government",
-        "formula": "d/a"
+        "color": "#2ec27e",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "o/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "D",
-        "title": "Buisness Services",
-        "formula": "e/a"
+        "title": "Buisness",
+        "color": "#ffffff",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "p/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "E",
         "title": "Hospitality",
-        "formula": "f/a"
+        "color": "#813d9c",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "q/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "F",
         "title": "Retail",
-        "formula": "g/a"
+        "color": "#dc8add",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "r/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "G",
-        "title": "Mining, Logging, and Construction",
-        "formula": "(h+i)/a"
+        "title": "Construction, Mining, and Logging",
+        "color": "#62a0ea",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "(s+t)/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       },
       {
         "nick": "H",
-        "title": "Farm",
-        "formula": "(j-k)/a"
+        "title": "Farming",
+        "color": "#865e3c",
+        "thickness": 2,
+        "style": "solid",
+        "fill": false,
+        "formula": "(a-u)/a",
+        "units": "lin",
+        "freq": "orig",
+        "calculus": "none"
       }
-    ]
+    ],
+    "axisTitles": {
+      "x": "Date",
+      "y": "Value"
+    },
+    "range": "MAX"
   },
   "analyze": {
     "regY": "",
     "regX": [],
-    "quantileN": 7
+    "quantileN": 4
   }
 }
