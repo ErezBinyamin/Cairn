@@ -2,6 +2,7 @@ import { LOWER } from '../util/constants.js';
 import { state } from '../util/state.js';
 import { readDragPayload } from '../util/format.js';
 import {
+  applyRowEdits,
   DEFAULT_HTML_PARSER_SCRIPT,
   parseHtmlScriptRows,
   parseTwoColumn
@@ -48,21 +49,95 @@ function syncHtmlHighlight(node, dsId) {
 }
 
 function parseDatasetRows(ds) {
+  let rows;
   if (ds.type === 'html') {
-    return parseHtmlScriptRows(ds.rawText, ds.htmlScript || DEFAULT_HTML_PARSER_SCRIPT, {
+    rows = parseHtmlScriptRows(ds.rawText, ds.htmlScript || DEFAULT_HTML_PARSER_SCRIPT, {
       url: ds.sourceValue || '',
       type: 'html',
       colA: ds.colA ?? 0,
       colB: ds.colB ?? 1
     });
+  } else {
+    const mode = ds.type === 'json' ? 'json' : ds.type === 'csv' ? 'csv' : 'auto';
+    rows = parseTwoColumn(ds.rawText, ds.regex || '', {
+      mode,
+      colA: ds.colA ?? 0,
+      colB: ds.colB ?? 1,
+      pathA: ds.pathA ?? '.observations[].date',
+      pathB: ds.pathB ?? '.observations[].value'
+    });
   }
-  const mode = ds.type === 'json' ? 'json' : ds.type === 'csv' ? 'csv' : 'auto';
-  return parseTwoColumn(ds.rawText, ds.regex || '', {
-    mode,
-    colA: ds.colA ?? 0,
-    colB: ds.colB ?? 1,
-    pathA: ds.pathA ?? '.observations[].date',
-    pathB: ds.pathB ?? '.observations[].value'
+  return applyRowEdits(rows, ds.rowEdits);
+}
+
+function wirePreviewCellEditing(node, ds, onChange) {
+  node.querySelectorAll('[data-edit-field]').forEach(cell => {
+    const editCell = () => {
+      if (cell.querySelector('input')) return;
+      const rowIndex = Number(cell.dataset.editRow);
+      const field = cell.dataset.editField;
+      const row = ds.rows[rowIndex];
+      if (!row || (field !== 'x' && field !== 'y')) return;
+
+      const input = document.createElement('input');
+      input.type = field === 'y' ? 'number' : 'text';
+      input.value = String(row[field] ?? '');
+      input.className = 'preview-cell-input';
+      input.setAttribute('aria-label', cell.getAttribute('aria-label'));
+      if (field === 'y') input.step = 'any';
+      cell.replaceChildren(input);
+      input.focus();
+      input.select();
+
+      let finished = false;
+      const finish = commit => {
+        if (finished) return;
+        if (!commit) {
+          finished = true;
+          cell.textContent = String(row[field] ?? '');
+          return;
+        }
+
+        const value = field === 'x' ? input.value.trim() : input.valueAsNumber;
+        if ((field === 'x' && !value) || (field === 'y' && !Number.isFinite(value))) {
+          input.setCustomValidity(field === 'x' ? 'Enter a non-empty value.' : 'Enter a finite number.');
+          input.reportValidity();
+          input.focus();
+          return;
+        }
+
+        finished = true;
+        row[field] = value;
+        const existingEdits = ds.rowEdits?.[rowIndex] || {};
+        ds.rowEdits = {
+          ...ds.rowEdits,
+          [rowIndex]: { ...existingEdits, [field]: value }
+        };
+        cell.textContent = String(value);
+        onChange();
+      };
+
+      input.addEventListener('input', () => input.setCustomValidity(''));
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(false);
+        }
+      });
+    };
+
+    cell.addEventListener('click', editCell);
+    cell.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        editCell();
+      }
+    });
   });
 }
 
@@ -183,7 +258,10 @@ function renderDatasetNode(ds, nickCounts, onChange) {
       maxPreviewPage
     );
     const previewStart = ds.previewPage * 7;
-    const previewRows = ds.rows.slice(previewStart, previewStart + 7);
+    const previewRows = ds.rows.slice(previewStart, previewStart + 7).map((row, index) => ({
+      row,
+      index: previewStart + index
+    }));
     const previewEnd = previewStart + previewRows.length;
     const sourceArg = ds.sourceValue || (ds.manualText ? 'manual text' : 'uploaded file');
     node.innerHTML = `
@@ -205,7 +283,12 @@ function renderDatasetNode(ds, nickCounts, onChange) {
       ${ds.showPreview ? `
         <table>
           <thead><tr><th>colA</th><th>colB</th></tr></thead>
-          <tbody>${previewRows.map(r => `<tr><td>${escapeAttr(r.x)}</td><td>${r.y}</td></tr>`).join('')}</tbody>
+          <tbody>${previewRows.map(({ row, index }) => `
+            <tr>
+              <td class="editable-cell" data-edit-row="${index}" data-edit-field="x" tabindex="0" aria-label="Edit colA value, row ${index + 1}" title="Click to edit">${escapeAttr(row.x)}</td>
+              <td class="editable-cell" data-edit-row="${index}" data-edit-field="y" tabindex="0" aria-label="Edit colB value, row ${index + 1}" title="Click to edit">${escapeAttr(row.y)}</td>
+            </tr>
+          `).join('')}</tbody>
         </table>
         <div class="row" style="justify-content:space-between;margin-top:8px;">
           <span class="muted">${ds.rows.length ? `Showing lines ${previewStart + 1}-${previewEnd} of ${ds.rows.length}` : 'No preview rows'}</span>
@@ -247,6 +330,7 @@ function renderDatasetNode(ds, nickCounts, onChange) {
         renderDataTree(onChange);
       };
     }
+    wirePreviewCellEditing(node, ds, onChange);
     node.querySelector('[data-del]').onclick = () => {
       state.datasets = state.datasets.filter(d => d.id !== ds.id);
       renderDataTree(onChange);
@@ -306,6 +390,7 @@ function renderDatasetNode(ds, nickCounts, onChange) {
         ds.colA = Math.max(0, parseInt(node.querySelector(`[data-col-a="${ds.id}"]`)?.value, 10) || 0);
         ds.colB = Math.max(0, parseInt(node.querySelector(`[data-col-b="${ds.id}"]`)?.value, 10) || 1);
       }
+      ds.rowEdits = {};
       ds.rows = parseDatasetRows(ds);
       ds.status = ds.rows.length ? 'ok' : 'err';
       ds.error = ds.rows.length ? '' : 'No parseable rows';

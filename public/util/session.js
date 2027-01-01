@@ -1,9 +1,9 @@
 import { state } from './state.js';
-import { parseTwoColumn } from './parsers.js';
+import { applyRowEdits, parseTwoColumn } from './parsers.js';
 import { normalizeHex } from './format.js';
 import { SPECTRAL7_COLORS } from './constants.js';
 
-export const SESSION_VERSION = 4;
+export const SESSION_VERSION = 5;
 
 function inferSourceFields(ds) {
   if (ds.type && ds.sourceValue !== undefined) {
@@ -20,6 +20,56 @@ function inferSourceFields(ds) {
     return { type: 'json', sourceValue: ds.label, manualText: '' };
   }
   return { type: 'csv', sourceValue: '', manualText: ds.rawText ?? '' };
+}
+
+function serializePlotLine(line) {
+  return {
+    nick: line.nick,
+    title: line.title,
+    color: line.color,
+    thickness: line.thickness,
+    style: line.style,
+    fill: line.fill,
+    formula: line.formula,
+    units: line.units,
+    freq: line.freq,
+    calculus: line.calculus
+  };
+}
+
+function restorePlotLines(rawLines, existingByNick) {
+  if (!Array.isArray(rawLines)) return [];
+  return rawLines.filter(line => line && typeof line === 'object').map((line, index) => {
+    const nick = String(line.nick || 'A').slice(0, 1).toUpperCase();
+    const previous = existingByNick.get(nick);
+    const thickness = Number(line.thickness ?? previous?.thickness ?? 2);
+    const style = ['solid', 'dashed', 'dotted'].includes(line.style)
+      ? line.style
+      : previous?.style ?? 'solid';
+    const units = ['lin', 'chg', 'pch', 'log'].includes(line.units)
+      ? line.units
+      : previous?.units ?? 'lin';
+    const freq = ['orig', 'm', 'q', 'a'].includes(line.freq)
+      ? line.freq
+      : previous?.freq ?? 'orig';
+    const calculus = ['none', 'deriv', 'integral'].includes(line.calculus)
+      ? line.calculus
+      : previous?.calculus ?? 'none';
+
+    return {
+      id: crypto.randomUUID(),
+      nick,
+      title: String(line.title || `Line ${nick}`),
+      color: normalizeHex(line.color, previous?.color ?? SPECTRAL7_COLORS[index % SPECTRAL7_COLORS.length]),
+      thickness: Number.isFinite(thickness) ? Math.min(10, Math.max(0.5, thickness)) : 2,
+      style,
+      fill: typeof line.fill === 'boolean' ? line.fill : previous?.fill ?? false,
+      formula: String(line.formula || previous?.formula || 'a'),
+      units,
+      freq,
+      calculus
+    };
+  });
 }
 
 export function exportSessionConfig() {
@@ -41,16 +91,23 @@ export function exportSessionConfig() {
           colA: d.colA ?? 0,
           colB: d.colB ?? 1,
           pathA: d.pathA ?? '.observations[].date',
-          pathB: d.pathB ?? '.observations[].value'
+          pathB: d.pathB ?? '.observations[].value',
+          ...(d.rowEdits && Object.keys(d.rowEdits).length ? { rowEdits: d.rowEdits } : {})
         };
       })
     },
     plot: {
-      lines: state.lines.map(l => ({
-        nick: l.nick,
-        title: l.title,
-        formula: l.formula
-      }))
+      activePlotId: state.activePlotId,
+      plots: state.plots.map(plot => ({
+        id: plot.id,
+        name: plot.name,
+        lines: plot.lines.map(serializePlotLine),
+        axisTitles: { ...plot.axisTitles },
+        range: plot.range
+      })),
+      lines: state.lines.map(serializePlotLine),
+      axisTitles: { ...state.axisTitles },
+      range: state.range
     },
     analyze: {
       regY: regYEl ? regYEl.value : '',
@@ -140,7 +197,13 @@ export async function importSessionConfig(rawJson) {
       }
 
       const mode = src.type === 'json' ? 'json' : src.type === 'csv' ? 'csv' : 'auto';
-      const rows = parseTwoColumn(rawText, '', { mode, colA, colB, pathA, pathB });
+      const rowEdits = d.rowEdits && typeof d.rowEdits === 'object' && !Array.isArray(d.rowEdits)
+        ? d.rowEdits
+        : {};
+      const rows = applyRowEdits(
+        parseTwoColumn(rawText, '', { mode, colA, colB, pathA, pathB }),
+        rowEdits
+      );
       if (status === 'ok' && rows.length === 0) {
         status = 'err';
         error = 'No parseable rows';
@@ -161,6 +224,7 @@ export async function importSessionConfig(rawJson) {
         pathA,
         pathB,
         rows,
+        rowEdits,
         status,
         error,
         expanded: false,
@@ -171,26 +235,43 @@ export async function importSessionConfig(rawJson) {
 
   state.datasets = datasets;
 
-  const existingByNick = new Map(state.lines.map(l => [l.nick, l]));
-  const incomingLines = Array.isArray(cfg.plot?.lines) ? cfg.plot.lines : [];
-  state.lines = incomingLines.map((l, idx) => {
-    const nick = String(l.nick || 'A').slice(0, 1).toUpperCase();
-    const prev = existingByNick.get(nick);
-    const color = normalizeHex(prev?.color, SPECTRAL7_COLORS[idx % SPECTRAL7_COLORS.length]);
-    return {
-      id: prev?.id || crypto.randomUUID(),
-      nick,
-      title: String(l.title || `Line ${nick}`),
-      color,
-      thickness: prev?.thickness ?? 2,
-      style: prev?.style ?? 'solid',
-      fill: prev?.fill ?? false,
-      formula: String(l.formula || 'a'),
-      units: prev?.units ?? 'lin',
-      freq: prev?.freq ?? 'orig',
-      calculus: prev?.calculus ?? 'none'
-    };
-  });
+  const existingByNick = new Map(state.lines.map(line => [line.nick, line]));
+  const rawPlots = Array.isArray(cfg.plot?.plots)
+    ? cfg.plot.plots.filter(plot => plot && typeof plot === 'object')
+    : [];
+  if (rawPlots.length) {
+    const usedIds = new Set();
+    state.plots = rawPlots.map((plot, index) => {
+      const id = typeof plot.id === 'string' && plot.id && !usedIds.has(plot.id)
+        ? plot.id
+        : `plot-${crypto.randomUUID()}`;
+      usedIds.add(id);
+      return {
+        id,
+        name: String(plot.name || `Plot ${index + 1}`),
+        lines: restorePlotLines(plot.lines, existingByNick),
+        axisTitles: {
+          x: String(plot.axisTitles?.x ?? 'Date'),
+          y: String(plot.axisTitles?.y ?? 'Value')
+        },
+        range: ['1Y', '5Y', '10Y', 'MAX'].includes(plot.range) ? plot.range : 'MAX'
+      };
+    });
+    state.activePlotId = state.plots.find(plot => plot.id === cfg.plot.activePlotId)?.id || state.plots[0].id;
+  } else {
+    const id = state.plots[0]?.id || `plot-${crypto.randomUUID()}`;
+    state.plots = [{
+      id,
+      name: 'Plot 1',
+      lines: restorePlotLines(cfg.plot?.lines, existingByNick),
+      axisTitles: {
+        x: String(cfg.plot?.axisTitles?.x ?? 'Date'),
+        y: String(cfg.plot?.axisTitles?.y ?? 'Value')
+      },
+      range: ['1Y', '5Y', '10Y', 'MAX'].includes(cfg.plot?.range) ? cfg.plot.range : 'MAX'
+    }];
+    state.activePlotId = id;
+  }
 
   const analyze = cfg.analyze || {};
   const quantileEl = document.getElementById('quantileN');

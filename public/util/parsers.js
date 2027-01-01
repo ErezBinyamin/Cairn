@@ -1,4 +1,4 @@
-export const DEFAULT_HTML_PARSER_SCRIPT = `// Edit selector / colAIdx / colBIdx for BLS cpsaat18.htm
+export const DEFAULT_HTML_PARSER_SCRIPT = `// Edit selector / colAIdx / colBIdx for BLS "https://www.bls.gov/cps/cpsaat18.htm"
 const tables = Array.from(doc.querySelectorAll('table'));
 const table =
   doc.querySelector('#data-table-observations') ||
@@ -221,4 +221,17 @@ export function parseTwoColumn(rawText, regexStr, opts = {}) {
   }
 
   return parseCsvColumns(text, opts.colA ?? 0, opts.colB ?? 1);
+}
+
+export function applyRowEdits(rows, rowEdits) {
+  if (!rowEdits || typeof rowEdits !== 'object' || Array.isArray(rowEdits)) return rows;
+
+  return rows.map((row, index) => {
+    const edit = rowEdits[index];
+    if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return row;
+
+    const x = typeof edit.x === 'string' && edit.x.trim() ? edit.x : row.x;
+    const y = typeof edit.y === 'number' && Number.isFinite(edit.y) ? edit.y : row.y;
+    return x === row.x && y === row.y ? row : { x, y };
+  });
 }

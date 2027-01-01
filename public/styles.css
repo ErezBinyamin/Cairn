@@ -102,6 +102,56 @@ body.plot-locked .plot-stage {
   min-height: 0;
 }
 
+.plot-workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.plot-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.plot-tab {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  background: var(--surface-secondary);
+  color: var(--text);
+}
+
+.plot-tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.plot-tab-add {
+  flex: 0 0 34px;
+  width: 34px;
+  padding: 4px;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.plot-name-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.plot-name-field input {
+  width: 150px;
+}
+
 .plot-topbar {
   display: flex;
   flex-wrap: wrap;
@@ -313,6 +363,23 @@ th, td {
   border: 1px solid var(--border);
   padding: 4px 8px;
   text-align: left;
+  font-family: monospace;
+}
+
+td.editable-cell {
+  cursor: text;
+}
+
+td.editable-cell:hover,
+td.editable-cell:focus-visible {
+  background: var(--surface-soft);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.preview-cell-input {
+  width: 100%;
+  min-width: 8rem;
   font-family: monospace;
 }
 

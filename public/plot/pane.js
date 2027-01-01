@@ -26,6 +26,174 @@ function filterLabelsByRange(labels, range) {
   });
 }
 
+function nextPlotName() {
+  let index = state.plots.length + 1;
+  while (state.plots.some(plot => plot.name === `Plot ${index}`)) index += 1;
+  return `Plot ${index}`;
+}
+
+export function renderPlotTabs(onChange) {
+  const tabs = document.getElementById('plotTabs');
+  if (!tabs) return;
+  tabs.innerHTML = '';
+  state.plots.forEach(plot => {
+    const button = document.createElement('button');
+    const active = plot.id === state.activePlotId;
+    button.type = 'button';
+    button.className = `plot-tab ${active ? 'active' : ''}`;
+    button.textContent = plot.name;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(active));
+    button.onclick = () => {
+      if (active) return;
+      state.activePlotId = plot.id;
+      renderPlotTabs(onChange);
+      renderDrawer(onChange);
+      renderPlot(onChange);
+    };
+    tabs.appendChild(button);
+  });
+
+  const nameInput = document.getElementById('plotNameInput');
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = state.activePlot?.name || '';
+  }
+  const deleteButton = document.getElementById('deletePlotBtn');
+  if (deleteButton) {
+    deleteButton.disabled = state.plots.length <= 1;
+    deleteButton.style.opacity = deleteButton.disabled ? '0.45' : '1';
+  }
+}
+
+function escapeSvg(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function plotFilename(name) {
+  const filename = String(name ?? '')
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-')
+    .replace(/[. ]+$/g, '');
+  return filename && !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)
+    ? filename
+    : 'plot';
+}
+
+function exportPlotSvg() {
+  if (!chart?.chartArea) return;
+
+  const { width, height, chartArea, scales } = chart;
+  const { left, right, top, bottom } = chartArea;
+  const textColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
+  const gridColor = getComputedStyle(document.body).getPropertyValue('--border').trim();
+  const backgroundColor = getComputedStyle(document.body).getPropertyValue('--card').trim();
+  const fontFamily = escapeSvg(getComputedStyle(document.body).fontFamily);
+  const formatNumber = value => Number(value.toFixed(2));
+  const labelText = label => Array.isArray(label) ? label.join(' ') : String(label ?? '');
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Exported plot">`,
+    `<rect width="${width}" height="${height}" fill="${escapeSvg(backgroundColor)}"/>`,
+    '<defs><clipPath id="plot-area"><rect x="' + left + '" y="' + top + '" width="' + (right - left) + '" height="' + (bottom - top) + '"/></clipPath></defs>'
+  ];
+
+  const addText = (value, x, y, attributes = '') => {
+    parts.push(`<text x="${formatNumber(x)}" y="${formatNumber(y)}" fill="${escapeSvg(textColor)}" font-family="${fontFamily}" font-size="12" ${attributes}>${escapeSvg(value)}</text>`);
+  };
+
+  scales.x.ticks.forEach((_, index) => {
+    const x = scales.x.getPixelForTick(index);
+    if (Number.isFinite(x)) {
+      parts.push(`<line x1="${formatNumber(x)}" y1="${top}" x2="${formatNumber(x)}" y2="${bottom}" stroke="${escapeSvg(gridColor)}"/>`);
+    }
+  });
+  scales.y.ticks.forEach((_, index) => {
+    const y = scales.y.getPixelForTick(index);
+    if (Number.isFinite(y)) {
+      parts.push(`<line x1="${left}" y1="${formatNumber(y)}" x2="${right}" y2="${formatNumber(y)}" stroke="${escapeSvg(gridColor)}"/>`);
+    }
+  });
+
+  parts.push('<g clip-path="url(#plot-area)">');
+  chart.data.datasets.forEach((dataset, datasetIndex) => {
+    if (!chart.isDatasetVisible(datasetIndex)) return;
+    const meta = chart.getDatasetMeta(datasetIndex);
+    const points = meta.data.flatMap((point, index) => {
+      if (dataset.data[index] == null || point.skip) return [];
+      const { x, y } = point.getProps(['x', 'y'], true);
+      return Number.isFinite(x) && Number.isFinite(y) ? [{ x, y }] : [];
+    });
+    if (points.length < 2) return;
+
+    const path = points.map((point, index) =>
+      `${index === 0 ? 'M' : 'L'}${formatNumber(point.x)} ${formatNumber(point.y)}`
+    ).join(' ');
+    if (dataset.fill) {
+      const baseline = scales.y.getPixelForValue(0);
+      const fillPath = `${path} L${formatNumber(points[points.length - 1].x)} ${formatNumber(baseline)} L${formatNumber(points[0].x)} ${formatNumber(baseline)} Z`;
+      parts.push(`<path d="${fillPath}" fill="${escapeSvg(dataset.backgroundColor)}" stroke="none"/>`);
+    }
+
+    const dash = Array.isArray(dataset.borderDash) ? dataset.borderDash.join(' ') : '';
+    parts.push(`<path d="${path}" fill="none" stroke="${escapeSvg(dataset.borderColor)}" stroke-width="${dataset.borderWidth}" stroke-linecap="round" stroke-linejoin="round"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
+  });
+  parts.push('</g>');
+
+  parts.push(`<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="${escapeSvg(gridColor)}"/>`);
+  parts.push(`<line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="${escapeSvg(gridColor)}"/>`);
+
+  const rotation = Number(scales.x.labelRotation) || 0;
+  scales.x.ticks.forEach((tick, index) => {
+    const x = scales.x.getPixelForTick(index);
+    if (!Number.isFinite(x)) return;
+    const y = bottom + 18;
+    const transform = rotation ? ` transform="rotate(-${rotation} ${formatNumber(x)} ${formatNumber(y)})"` : '';
+    addText(labelText(tick.label), x, y, `text-anchor="${rotation ? 'end' : 'middle'}"${transform}`);
+  });
+  scales.y.ticks.forEach((tick, index) => {
+    const y = scales.y.getPixelForTick(index);
+    if (Number.isFinite(y)) addText(labelText(tick.label), left - 8, y + 4, 'text-anchor="end"');
+  });
+
+  if (state.axisTitles.x) addText(state.axisTitles.x, (left + right) / 2, height - 4, 'text-anchor="middle"');
+  if (state.axisTitles.y) {
+    const x = Math.max(12, left / 2);
+    const y = (top + bottom) / 2;
+    addText(state.axisTitles.y, x, y, `text-anchor="middle" transform="rotate(-90 ${formatNumber(x)} ${formatNumber(y)})"`);
+  }
+
+  let legendX = 12;
+  let legendY = 16;
+  const legendItems = chart.data.datasets
+    .map((dataset, index) => ({ dataset, index }))
+    .filter(({ index }) => chart.isDatasetVisible(index));
+  legendItems.forEach(({ dataset }) => {
+    const label = labelText(dataset.label);
+    const itemWidth = label.length * 7 + 36;
+    if (legendX + itemWidth > width - 12) {
+      legendX = 12;
+      legendY += 18;
+    }
+    const dash = Array.isArray(dataset.borderDash) ? dataset.borderDash.join(' ') : '';
+    parts.push(`<line x1="${legendX}" y1="${legendY - 4}" x2="${legendX + 20}" y2="${legendY - 4}" stroke="${escapeSvg(dataset.borderColor)}" stroke-width="${dataset.borderWidth}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`);
+    addText(label, legendX + 26, legendY);
+    legendX += itemWidth;
+  });
+
+  parts.push('</svg>');
+  const blob = new Blob([parts.join('')], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${plotFilename(state.activePlot?.name)}.svg`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function buildNickSelect(line, currentNick) {
   const opts = UPPER.map(u => `<option value="${u}" ${currentNick === u ? 'selected' : ''}>${u}</option>`).join('');
   return `<select data-nick aria-label="Line nickname">${opts}</select>`;
@@ -182,6 +350,9 @@ export function renderDrawer(onChange) {
 export function renderPlot(onChange) {
   const errEl = document.getElementById('plotErr');
   errEl.textContent = '';
+  document.querySelectorAll('[data-range]').forEach(button => {
+    button.classList.toggle('active-range', button.dataset.range === state.range);
+  });
   const textColor = getComputedStyle(document.body).getPropertyValue('--text').trim();
   const gridColor = getComputedStyle(document.body).getPropertyValue('--border').trim();
   const computed = computeAllLines();
@@ -235,6 +406,41 @@ export function resizePlot() {
 }
 
 export function initPlotPane(onChange) {
+  renderPlotTabs(onChange);
+  const nameInput = document.getElementById('plotNameInput');
+  nameInput.oninput = () => {
+    state.activePlot.name = nameInput.value.trim() || state.activePlot.name;
+    renderPlotTabs(onChange);
+  };
+  nameInput.onchange = () => {
+    state.activePlot.name = nameInput.value.trim() || state.activePlot.name;
+    nameInput.value = state.activePlot.name;
+    renderPlotTabs(onChange);
+  };
+  document.getElementById('addPlotBtn').onclick = () => {
+    const plot = {
+      id: `plot-${crypto.randomUUID()}`,
+      name: nextPlotName(),
+      lines: state.lines.map(line => ({ ...line, id: crypto.randomUUID() })),
+      axisTitles: { ...state.axisTitles },
+      range: state.range
+    };
+    state.plots.push(plot);
+    state.activePlotId = plot.id;
+    renderPlotTabs(onChange);
+    renderDrawer(onChange);
+    renderPlot(onChange);
+  };
+  document.getElementById('deletePlotBtn').onclick = () => {
+    if (state.plots.length <= 1) return;
+    const index = state.plots.findIndex(plot => plot.id === state.activePlotId);
+    if (index === -1) return;
+    state.plots.splice(index, 1);
+    state.activePlotId = state.plots[Math.max(0, index - 1)].id;
+    renderPlotTabs(onChange);
+    renderDrawer(onChange);
+    renderPlot(onChange);
+  };
   document.querySelectorAll('[data-range]').forEach(btn => {
     btn.onclick = () => {
       state.range = btn.dataset.range;
@@ -269,6 +475,7 @@ export function initPlotPane(onChange) {
     renderPlot(onChange);
   };
   document.getElementById('refreshPlotBtn').onclick = () => renderPlot(onChange);
+  document.getElementById('exportSvgBtn').onclick = exportPlotSvg;
   document.addEventListener('click', () => {
     document.querySelectorAll('.hex-popover.open').forEach(p => p.classList.remove('open'));
   });

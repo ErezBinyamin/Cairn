@@ -1,5 +1,13 @@
 <div class="plot-stage">
   <div class="plot-canvas-pane">
+    <div class="plot-workspace-toolbar">
+      <div id="plotTabs" class="plot-tabs" role="tablist" aria-label="Plots"></div>
+      <button type="button" class="secondary plot-tab-add" id="addPlotBtn" aria-label="New plot" title="New plot">+</button>
+      <label class="plot-name-field">Plot name
+        <input id="plotNameInput" aria-label="Plot name" />
+      </label>
+      <button type="button" class="btn-x" id="deletePlotBtn" title="Delete active plot" aria-label="Delete active plot">×</button>
+    </div>
     <div class="plot-topbar">
       <div class="row" style="margin:0;">
         <strong>Interactive Graph</strong>
@@ -11,6 +19,7 @@
       </div>
       <div class="row" style="margin:0;">
         <button class="secondary" id="refreshPlotBtn">Refresh</button>
+        <button class="secondary" id="exportSvgBtn">Export SVG</button>
         <button id="toggleDrawerBtn">Edit Graph</button>
       </div>
     </div>

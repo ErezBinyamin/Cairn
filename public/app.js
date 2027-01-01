@@ -1,5 +1,5 @@
 import { initDataPane, addDataset, renderDataTree } from './data/pane.js';
-import { initPlotPane, renderPlot, resizePlot, renderDrawer } from './plot/pane.js';
+import { initPlotPane, renderPlot, renderPlotTabs, resizePlot, renderDrawer } from './plot/pane.js';
 import { initAnalyzePane, populateAnalysisSelectors } from './analyze/pane.js';
 import { downloadSessionJson, importSessionConfig } from './util/session.js';
 
@@ -63,6 +63,7 @@ function initSessionControls() {
       try {
         const text = await file.text();
         const analyzeSel = await importSessionConfig(text);
+        renderPlotTabs(populateAnalysisSelectors);
         renderDataTree(populateAnalysisSelectors);
         renderDrawer(populateAnalysisSelectors);
         renderPlot(() => applyAnalyzeSelection(analyzeSel));
